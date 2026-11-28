@@ -5,3 +5,5 @@ blob-report/
 playwright/.auth/
 playwright/.cache/
 .env
+results/
+.npm/

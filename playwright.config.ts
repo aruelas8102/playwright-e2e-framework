@@ -10,9 +10,13 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: process.env.CI
-    ? [['blob'], ['github'], ['list']]
-    : [['html', { open: 'never' }], ['list']],
+  reporter: process.env.JENKINS_URL
+    ? // Jenkins: JUnit for test trends + HTML report published by the pipeline
+      [['junit', { outputFile: 'results/junit.xml' }], ['html', { open: 'never' }], ['list']]
+    : process.env.CI
+      ? // GitHub Actions: blob reports are merged across shards; annotations on the PR
+        [['blob'], ['github'], ['list']]
+      : [['html', { open: 'never' }], ['list']],
 
   use: {
     testIdAttribute: 'data-test', // the app under test exposes data-test attributes

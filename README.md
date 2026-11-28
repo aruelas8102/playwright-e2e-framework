@@ -38,6 +38,7 @@ To override them, copy `.env.example` to `.env`.
 
 ```
 ├── .github/workflows/playwright.yml   # CI: lint + type check, 2 shards, merged HTML report
+├── Jenkinsfile                        # Jenkins: Docker agent, credentials store, JUnit + HTML report
 ├── playwright.config.ts               # projects: setup, ui-chromium, ui-firefox, api
 ├── src/
 │   ├── api/BookingClient.ts           # thin API client used by tests and fixtures
@@ -100,10 +101,30 @@ To override them, copy `.env.example` to `.env`.
 - Known API quirks (200 on bad credentials, 201 on delete) are asserted and documented, not hidden.
 
 ### CI/CD
+The same suite runs in two CI systems. The reporter is chosen automatically in `playwright.config.ts`.
+
+**GitHub Actions** (`.github/workflows/playwright.yml`)
 - **Static checks first** (type check + lint), then the tests in **2 parallel shards**.
 - Blob reports from each shard are merged into one HTML report, uploaded as an artifact.
 - Runs on every pull request, on `main`, on a nightly schedule and on demand.
-- `forbidOnly` stops a forgotten `test.only` from reaching the pipeline.
+
+**Jenkins** (`Jenkinsfile`)
+- Runs inside the **official Playwright Docker image**, so browsers and OS dependencies are identical on every build.
+- Type check and lint run as **parallel stages** before the tests.
+- Test passwords come from the **Jenkins credentials store** through `withCredentials`, never from the code.
+- A `TEST_SCOPE` parameter runs everything, only `@smoke`, or only the API tests. Target URLs are parameters too.
+- **JUnit results** show pass/fail trends in Jenkins, the **HTML report** is published on each build,
+  and traces, screenshots and videos are archived as artifacts.
+- Nightly run on weekdays with `cron('H 6 * * 1-5')`.
+
+Jenkins setup:
+1. Install the plugins: Pipeline, Docker Pipeline, Credentials Binding, JUnit and HTML Publisher.
+   The agent needs Docker.
+2. Add two **Secret text** credentials: `saucedemo-password` and `restful-booker-password`.
+3. Create a **Pipeline** (or Multibranch Pipeline) job that reads the `Jenkinsfile` from this repository.
+
+In both pipelines, retries are enabled only in CI with `trace: 'on-first-retry'`,
+and `forbidOnly` stops a forgotten `test.only` from reaching the pipeline.
 
 ## What I would add next
 - Visual regression with `toHaveScreenshot()` inside the official Playwright Docker image.
